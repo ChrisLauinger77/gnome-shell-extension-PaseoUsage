@@ -44,6 +44,28 @@ paseo usage --json
 
 The extension uses `/usr/local/bin/paseo` by default. A different location can be configured in the preferences.
 
+### Start the Paseo daemon at login
+
+To see your usage after logging in without first opening the Paseo app, create
+`~/.config/autostart/` if it does not exist and save the following as
+`~/.config/autostart/paseo-daemon.desktop`:
+
+```ini
+[Desktop Entry]
+Type=Application
+Name=Paseo Daemon
+Exec=/usr/local/bin/paseo daemon start --home "/home/your-user/.paseo/"
+TryExec=/usr/local/bin/paseo
+Terminal=false
+```
+
+Replace `/home/your-user/.paseo/` with the absolute path to your Paseo home, or
+omit `--home` and its argument to use the default. If Paseo is installed
+elsewhere, update the executable path in both `Exec` and `TryExec`.
+
+If the extension checks for usage before the daemon is ready, right-click the
+panel indicator to open the popup and retry.
+
 ### Download latest release
 
 1. Download the zip file from the [release page](https://github.com/ChrisLauinger77/gnome-shell-extension-PaseoUsage/releases)
