@@ -239,9 +239,14 @@ export default class PaseoUsage extends Extension {
         this._addIndicator();
 
         const refreshForPaseoSetting = (settings, key) => {
-            this._activeRequest?.startCancellable?.cancel();
+            const startup = this._activeRequest?.startCancellable;
+            startup?.cancel();
             const autostart = settings.get_boolean("autostart-daemon");
-            if (autostart || key === "paseo-executable") {
+            if (startup && !autostart) {
+                // The launcher may already have started the daemon. Recheck once
+                // after cancellation, preserving any pending forced refresh.
+                this._queuedRefresh = { force: this._queuedRefresh?.force ?? false, autostart: false };
+            } else if (autostart || key === "paseo-executable") {
                 this.refresh({ autostart });
             }
         };

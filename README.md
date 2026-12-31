@@ -72,8 +72,10 @@ enables the extension. With automatic startup on, applying a change to **Paseo
 executable** or **Daemon start command** also triggers this check. If Paseo
 reports `DAEMON_NOT_RUNNING`, the extension runs the command once and waits up to
 10 minutes for it to finish. Changing either setting or turning off automatic
-startup cancels a pending start command immediately. The extension checks usage
-again after the command succeeds or times out, even with automatic refreshes off.
+startup cancels a pending start command immediately. If you turn off automatic
+startup during a launch, the extension checks usage once more without trying
+to start the daemon again. It also checks usage after the command succeeds
+or times out, even with automatic refreshes off.
 
 **Unlocking the screen can restart a daemon you stopped manually.** GNOME
 disables the extension on lock, which cancels any start command still in

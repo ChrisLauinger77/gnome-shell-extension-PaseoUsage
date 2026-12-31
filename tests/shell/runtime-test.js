@@ -272,6 +272,7 @@ async function testDaemonSettings(command, home) {
     const startedOnce = async () => await idle() && starts() === home && !T.extension()._state.error;
 
     toggleAutostart(false);
+    T.check("opting out while idle does not refresh", !T.extension()._activeRequest);
     T.writeFake("starts", "");
     T.writeFake("daemon", "OTHER_ERROR");
     toggleAutostart(true);
@@ -341,12 +342,26 @@ async function testDaemonCancellation(command, home) {
 
     const cancelled = await waitForLauncher();
     toggleAutostart(false);
-    T.check("opting out stops hanging launcher without retry", await finished(cancelled) &&
-        starts() === home && readFake("usage") === "usage --json\n");
+    T.check("opting out rechecks usage once without restarting", await finished(cancelled) &&
+        starts() === home && readFake("usage") === "usage --json\nusage --json\n");
+    T.check("popup reports the stopped daemon", T.indicator()._state.error?.message === "Fake daemon error");
+
+    const alreadyStarted = await waitForLauncher();
     T.writeFake("daemon", "running");
+    toggleAutostart(false);
+    T.check("opting out detects a daemon that already started", await finished(alreadyStarted) &&
+        starts() === home && readFake("usage") === "usage --json\nusage --json\n");
+    T.check("fresh usage clears the previous popup error", !T.indicator()._state.error && T.indicator()._state.entries?.length > 0);
+
     T.extension().refresh({ force: true });
     T.check("manual refresh works after opting out", await idle() && !T.extension()._state.error &&
         readFake("usage").endsWith("usage --json --refresh\n"));
+
+    const forced = await waitForLauncher();
+    T.extension().refresh({ force: true });
+    toggleAutostart(false);
+    T.check("opting out preserves a queued forced refresh", await finished(forced) &&
+        starts() === home && readFake("usage") === "usage --json\nusage --json --refresh\n");
 
     const outdated = await waitForLauncher();
     const missing = `${GLib.getenv("PASEO_FAKE_DIR")}/missing`;
