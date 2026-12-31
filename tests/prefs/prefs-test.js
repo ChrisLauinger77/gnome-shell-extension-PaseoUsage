@@ -58,22 +58,47 @@ async function openWindow(backend, direction) {
         position: find("PaseoUsage_row_panelposition"),
         display: find("PaseoUsage_row_paneldisplay"),
         executable: find("PaseoUsage_row_executable"),
+        autostart: find("PaseoUsage_row_autostart"),
+        command: find("PaseoUsage_row_daemoncommand"),
     };
 }
 
 // Locked keys.
 {
-    const { settings, position, display, executable } = await openWindow(
+    const { settings, position, display, executable, autostart, command } = await openWindow(
         Gio.null_settings_backend_new(),
         Gtk.TextDirection.LTR
     );
     check("locked: rows insensitive", !position.sensitive && !display.sensitive && !executable.sensitive);
+    check("locked: daemon controls insensitive", !autostart.sensitive && !command.sensitive);
     position.selected = 0;
     check(`locked: rejected position restored (selected ${position.selected})`, position.selected === 2);
     executable.text = "/tmp/elsewhere";
     executable.emit("apply");
     check(`locked: rejected executable restored (${executable.text})`, executable.text === "/usr/local/bin/paseo");
     check("locked: nothing stored", settings.get_string("panel-position") === "right");
+}
+
+{
+    const { settings, autostart, command } = await openWindow(Gio.memory_settings_backend_new(), Gtk.TextDirection.LTR);
+    const defaultCommand = '/usr/local/bin/paseo daemon start --home "~/.paseo/"';
+    check("daemon startup off by default", !autostart.active && settings.get_user_value("autostart-daemon") === null);
+    check("command editable before opt-in", command.sensitive && command.text === defaultCommand);
+    const custom = '"/path with spaces/paseo" daemon start';
+    command.text = custom;
+    check("typing does not save", settings.get_user_value("daemon-start-command") === null);
+    command.emit("apply");
+    check("apply saves command", settings.get_string("daemon-start-command") === custom);
+    for (const invalid of [" ", '""', 'paseo "']) {
+        command.text = invalid;
+        command.emit("apply");
+        check("invalid command rejected", command.text === custom && settings.get_string("daemon-start-command") === custom);
+    }
+    autostart.active = true;
+    check("switch enables startup", settings.get_boolean("autostart-daemon"));
+    settings.reset("autostart-daemon");
+    settings.reset("daemon-start-command");
+    check("daemon controls reflect resets", !autostart.active && command.text === defaultCommand);
 }
 
 // Never chosen position: shown as the side of GNOME Shell's default box, nothing written.

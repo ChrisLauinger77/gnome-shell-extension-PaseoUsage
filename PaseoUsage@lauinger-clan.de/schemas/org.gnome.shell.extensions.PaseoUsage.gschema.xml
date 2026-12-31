@@ -6,6 +6,16 @@
       <summary>Path to executable</summary>
       <description>File and path of the paseo executable</description>
     </key>
+    <key name="autostart-daemon" type="b">
+      <default>false</default>
+      <summary>Start the Paseo daemon automatically</summary>
+      <description>Start the daemon if it is not running when the extension or this option is enabled.</description>
+    </key>
+    <key name="daemon-start-command" type="s">
+      <default>'/usr/local/bin/paseo daemon start --home "~/.paseo/"'</default>
+      <summary>Daemon start command</summary>
+      <description>The command runs without a shell. Use ~/ for your home directory.</description>
+    </key>
     <key name="refresh-interval" type="i">
       <range min="0" max="60"/>
       <default>5</default>

@@ -1,11 +1,12 @@
 "use strict";
 
+import Adw from "gi://Adw";
 import Gio from "gi://Gio";
 import GLib from "gi://GLib";
 import Gtk from "gi://Gtk";
 import { ExtensionPreferences, gettext as _ } from "resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js";
 
-import { fetchVersion, isCancelledError, PaseoErrorCode } from "./lib/paseoClient.js";
+import { fetchVersion, isCancelledError, parseDaemonCommand, PaseoErrorCode } from "./lib/paseoClient.js";
 
 const PANEL_DISPLAY_MODES = ["icon", "percent", "bars"];
 // Physical sides: the extension maps them to the panel boxes, which GNOME Shell
@@ -81,6 +82,32 @@ export default class AdwPrefs extends ExtensionPreferences {
         return settings.connect("changed::paseo-executable", syncEntry);
     }
 
+    _setupDaemon(window, builder, settings) {
+        settings.bind("autostart-daemon", builder.get_object("PaseoUsage_row_autostart"), "active", Gio.SettingsBindFlags.DEFAULT);
+
+        const row = builder.get_object("PaseoUsage_row_daemoncommand");
+        const key = "daemon-start-command";
+        const syncEntry = () => {
+            row.text = settings.get_string(key);
+        };
+        settings.bind_writable(key, row, "sensitive", false);
+        row.connect("apply", () => {
+            const command = row.text.trim();
+            try {
+                parseDaemonCommand(command);
+            } catch {
+                window.add_toast(new Adw.Toast({ title: _("Invalid daemon start command") }));
+                syncEntry();
+                return;
+            }
+            if (!settings.set_string(key, command)) {
+                syncEntry();
+            }
+        });
+        syncEntry();
+        return settings.connect(`changed::${key}`, syncEntry);
+    }
+
     // Syncs a combo row with a string key whose schema choices are `values`, in the
     // same order as the row items. `unsetValue` is shown while the key has no user
     // value. A locked key makes the row insensitive.
@@ -118,6 +145,7 @@ export default class AdwPrefs extends ExtensionPreferences {
 
         const settingSignals = [
             this._setupExecutable(window, builder, settings, cancellable),
+            this._setupDaemon(window, builder, settings),
             this._bindComboRow(builder, settings, "PaseoUsage_row_paneldisplay", "panel-display", PANEL_DISPLAY_MODES),
             // Until a position is chosen, the extension keeps GNOME Shell's default box,
             // which is on the left in right-to-left sessions.

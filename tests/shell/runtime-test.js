@@ -214,6 +214,62 @@ async function main() {
         `right/percent, 1 provider: fits unclipped (${T.indicator().width} of ${naturalWidth()})`,
         T.indicator().width >= naturalWidth() - 1
     );
+
+    await testDaemonStartup();
+}
+
+async function testDaemonStartup() {
+    const command = `"${GLib.getenv("PASEO_FAKE")}" daemon start --home "~/.paseo test/"`;
+    const starts = () => new TextDecoder().decode(GLib.file_get_contents(`${GLib.getenv("PASEO_FAKE_DIR")}/starts`)[1]);
+    const idle = () => T.waitFor(() => !T.extension()._activeRequest);
+    const toggle = (enabled) => settings().set_boolean("autostart-daemon", enabled);
+    T.writeFake("starts", "");
+    T.writeFake("daemon", "DAEMON_NOT_RUNNING");
+    settings().set_string("daemon-start-command", command);
+    T.extension().refresh();
+    T.check("opted out by default", await idle() && starts() === "" && T.extension()._state.error?.message === "Fake daemon error");
+
+    const home = `${GLib.get_home_dir()}/.paseo test/\n`;
+    toggle(true);
+    T.check("opt-in starts once with expanded home and retries usage", await idle() && starts() === home && !T.extension()._state.error);
+    await T.stop();
+    await T.start();
+    T.check("running daemon left alone on enable", starts() === home);
+
+    T.writeFake("daemon", "DAEMON_NOT_RUNNING");
+    T.extension().refresh({ force: true });
+    T.check("ordinary refresh does not restart a stopped daemon", await idle() && starts() === home);
+    await T.stop();
+    await T.start();
+    T.check("enable starts a missing daemon", starts() === home.repeat(2));
+
+    toggle(false);
+    T.writeFake("starts", "");
+    T.writeFake("daemon", "OTHER_ERROR");
+    toggle(true);
+    T.check("other failures never trigger startup", await idle() && starts() === "");
+    T.writeFake("daemon", "DAEMON_NOT_RUNNING");
+    for (const flag of ["--noop", "--fail"]) {
+        toggle(false);
+        T.writeFake("starts", "");
+        settings().set_string("daemon-start-command", `${command} ${flag}`);
+        toggle(true);
+        T.check(`${flag}: no retry loop`, await idle() && starts() === home && Boolean(T.extension()._state.error));
+    }
+    const { message, hint } = T.extension()._state.error;
+    T.check("startup failure gives a hint without command output", hint && !message.includes("private"));
+
+    toggle(false);
+    T.writeFake("starts", "");
+    settings().set_string("daemon-start-command", `${command} --wait`);
+    toggle(true);
+    T.check("startup in flight", await T.waitFor(() => starts() === home));
+    const processes = T.extension()._subprocesses;
+    T.check("startup process tracked", processes.size === 1);
+    await T.stop();
+    T.check("disable clears startup process", processes.size === 0);
+    T.writeFake("daemon", "running");
+    await T.start();
 }
 
 // Narrow panel with a wide clock and other status indicators: only the space they

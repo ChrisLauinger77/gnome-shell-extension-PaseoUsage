@@ -14,6 +14,7 @@ Gnome Shell Extension to visualize the plan usage of your coding agents as repor
 - The popup shows one card per provider (Claude, Codex, …) with plan, usage bars, reset times, credits and account.
 - Shows when the usage was last refreshed successfully.
 - Refreshes automatically in a configurable interval (0 – 60 minutes, 0 turns it off).
+- Optionally starts the Paseo daemon when the extension is enabled.
 - Mouse buttons on the panel button:
     - Left click: show the usage.
     - Right click: refresh the usage (when the last refresh is older than one minute) and show it.
@@ -36,7 +37,7 @@ Gnome Shell Extension to visualize the plan usage of your coding agents as repor
 
 # Requirements
 
-Install [Paseo](https://github.com/getpaseo/paseo) and make sure its daemon is running. You can test the command line tool manually:
+Install [Paseo](https://github.com/getpaseo/paseo) and start its daemon or enable automatic startup below. You can test the command line tool manually:
 
 ```bash
 paseo usage --json
@@ -46,7 +47,29 @@ The extension uses `/usr/local/bin/paseo` by default. A different location can b
 
 ### Start the Paseo daemon at login
 
-To see your usage after logging in without first opening the Paseo app, create
+Middle-click the panel indicator to open preferences. Check **Daemon start command**
+and apply any edits before turning on **Start the Paseo daemon automatically**.
+The option is off by default. The default command is
+
+```text
+/usr/local/bin/paseo daemon start --home "~/.paseo/"
+```
+
+The extension expands `~/` to your home directory even inside quotes. It runs the
+command directly, without a shell. Quote paths containing spaces. If Paseo is
+installed elsewhere, update both **Paseo executable** and **Daemon start command**.
+The command should start the daemon used by `paseo usage --json` and exit within
+30 seconds.
+
+When you enable the option or the extension, Paseo Usage checks for usage first.
+If Paseo reports `DAEMON_NOT_RUNNING`, the extension runs the command once and
+checks usage again. Regular refreshes leave a stopped daemon alone. Turning off
+the option or disabling the extension leaves a running daemon alone.
+
+#### Alternative using a desktop entry
+
+Use just one startup method to avoid two commands racing at login. If you prefer
+to start Paseo independently of the extension, leave the option off, create
 `~/.config/autostart/` if it does not exist and save the following as
 `~/.config/autostart/paseo-daemon.desktop`:
 

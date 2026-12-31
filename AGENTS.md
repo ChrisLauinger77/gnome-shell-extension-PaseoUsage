@@ -127,7 +127,9 @@ Notes:
   synchronous spawning in the shell process.
 - `fetchUsage()` and `fetchVersion()` take the `paseo-executable` setting
   value and a required `Gio.Cancellable`; the generic runner is private, so
-  only `usage --json [--refresh]` and `--version` can be run. The per-call
+  usage and version checks use fixed arguments. Only `startDaemon()` accepts
+  the configurable `daemon-start-command`, parsed without a shell and with
+  leading `~/` expanded after parsing. The per-call
   timeout is removed in the cancellable's handler, synchronously inside
   `cancel()`, so `disable()` leaves no timeout source behind (an
   extensions.gnome.org review requirement).
@@ -135,6 +137,9 @@ Notes:
   the indicator, starts an initial refresh from the Paseo daemon cache (no
   `--refresh`), and starts the refresh timer (`refresh-interval` minutes, 0 is
   off). Timer refreshes use `--refresh`.
+- With `autostart-daemon` enabled, the initial refresh and switching the
+  option on can start the daemon on `DAEMON_NOT_RUNNING`. Queue one usage
+  retry after startup. Ordinary refreshes must not restart a stopped daemon.
 - `disable()` must cancel the cancellable, force-exit running subprocesses,
   remove GLib sources, disconnect settings signals, destroy the indicator, and
   clear references. It must stay synchronous (GNOME 51 rejects async disable).

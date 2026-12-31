@@ -9,7 +9,7 @@ import { Extension, gettext as _ } from "resource:///org/gnome/shell/extensions/
 
 import { formatClientError, newestSuccess } from "./lib/format.js";
 import { PaseoUsageIndicator } from "./lib/indicator.js";
-import { fetchUsage, isCancelledError, PaseoErrorCode } from "./lib/paseoClient.js";
+import { fetchUsage, isCancelledError, PaseoErrorCode, startDaemon } from "./lib/paseoClient.js";
 
 // A right click only refreshes when the last successful refresh is older than this.
 const STALE_AFTER_MS = 60 * 1000;
@@ -45,18 +45,20 @@ export default class PaseoUsage extends Extension {
         }
     }
 
-    refresh({ force = false } = {}) {
+    refresh({ force = false, autostart = false } = {}) {
+        const executable = this._settings.get_string("paseo-executable");
         if (this._activeRequest) {
             // The running request cannot satisfy this one: run again once it finished.
-            const executable = this._settings.get_string("paseo-executable");
-            if ((force && !this._activeRequest.force) || executable !== this._activeRequest.executable) {
-                this._queuedRefresh = { force: force || Boolean(this._queuedRefresh?.force) };
+            if (autostart || (force && !this._activeRequest.force) || executable !== this._activeRequest.executable) {
+                this._queuedRefresh ??= { force: false, autostart: false };
+                this._queuedRefresh.force ||= force;
+                this._queuedRefresh.autostart ||= autostart;
             }
             return;
         }
 
         const cancellable = this._cancellable;
-        const request = { force, executable: this._settings.get_string("paseo-executable") };
+        const request = { force, executable, autostart };
         this._activeRequest = request;
         this._doRefresh(request, cancellable)
             .catch((error) => this.getLogger().error(`Refreshing usage failed: ${error}`))
@@ -87,6 +89,31 @@ export default class PaseoUsage extends Extension {
         );
     }
 
+    async _startDaemon(request, cancellable) {
+        this._logOutput("Starting the Paseo daemon");
+        try {
+            await startDaemon(this._settings.get_string("daemon-start-command"), cancellable, {
+                subprocesses: this._subprocesses,
+            });
+        } catch (error) {
+            if (isCancelledError(error) || this._isOutdated(request, cancellable)) {
+                return;
+            }
+            this._setState({
+                error: {
+                    message: _("Could not start the Paseo daemon."),
+                    hint: _("Check the daemon start command in the preferences."),
+                },
+                refreshing: false,
+            });
+            return;
+        }
+        if (!this._isOutdated(request, cancellable)) {
+            // Read usage once more without another start attempt. Keep any queued forced refresh.
+            this._queuedRefresh ??= { force: false, autostart: false };
+        }
+    }
+
     async _doRefresh(request, cancellable) {
         const { force, executable } = request;
         this._setState({ refreshing: true });
@@ -101,6 +128,14 @@ export default class PaseoUsage extends Extension {
         } catch (error) {
             // Results for a changed executable are dropped, a queued refresh follows.
             if (isCancelledError(error) || this._isOutdated(request, cancellable)) {
+                return;
+            }
+            if (
+                request.autostart &&
+                error?.code === PaseoErrorCode.DAEMON_NOT_RUNNING &&
+                this._settings.get_boolean("autostart-daemon")
+            ) {
+                await this._startDaemon(request, cancellable);
                 return;
             }
             const message = formatClientError(error, executable);
@@ -189,6 +224,14 @@ export default class PaseoUsage extends Extension {
 
         const settingsToMonitor = [
             { key: "paseo-executable", callback: () => this.refresh({ force: false }) },
+            {
+                key: "autostart-daemon",
+                callback: () => {
+                    if (this._settings.get_boolean("autostart-daemon")) {
+                        this.refresh({ autostart: true });
+                    }
+                },
+            },
             { key: "refresh-interval", callback: () => this._startRefreshTimer() },
             { key: "panel-display", callback: () => this._indicator.updatePanel() },
             { key: "panel-position", callback: () => this._moveIndicator() },
@@ -204,7 +247,7 @@ export default class PaseoUsage extends Extension {
         );
 
         // Start with the daemon cache so logging in does not hit every provider at once.
-        this.refresh({ force: false });
+        this.refresh({ autostart: this._settings.get_boolean("autostart-daemon") });
         this._startRefreshTimer();
     }
 

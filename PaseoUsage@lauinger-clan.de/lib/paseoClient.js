@@ -3,18 +3,16 @@
 // Runs the paseo command line tool asynchronously. Only GLib/Gio are used here so
 // the module works in GNOME Shell, in the preferences process and in plain gjs.
 //
-// The `paseoExecutable` argument of the exported functions is always the value of
-// the `paseo-executable` GSettings key: the path of the Paseo CLI
-// (https://github.com/getpaseo/paseo), `/usr/local/bin/paseo` by default, which
-// the user can change in the preferences. It is started directly as argv[0],
-// without a shell, and only with the fixed argument lists in this file:
-// `usage --json [--refresh]` (fetchUsage) and `--version` (fetchVersion).
+// Usage and version checks use the paseo-executable setting with fixed arguments.
+// Only opt-in daemon startup takes a complete command line. All three are run
+// directly, without a shell.
 
 import GLib from "gi://GLib";
 import Gio from "gi://Gio";
 
 export const PaseoErrorCode = Object.freeze({
     NOT_FOUND: "not-found",
+    DAEMON_NOT_RUNNING: "daemon-not-running",
     FAILED: "failed",
     TIMEOUT: "timeout",
     INVALID_OUTPUT: "invalid-output",
@@ -108,23 +106,40 @@ async function _runPaseo(paseoExecutable, args, cancellable, { timeoutSeconds = 
 }
 
 // paseo prints failures as {"error": {"code", "message", "details"}} on stderr.
-function _errorMessage(stderr, stdout) {
+function _commandError(stderr, stdout, exitStatus) {
     for (const text of [stderr, stdout]) {
         const trimmed = text.trim();
         if (!trimmed) {
             continue;
         }
         try {
-            const message = JSON.parse(trimmed)?.error?.message;
-            if (typeof message === "string" && message) {
-                return message;
-            }
+            const error = JSON.parse(trimmed)?.error;
+            const code = error?.code === "DAEMON_NOT_RUNNING" ? PaseoErrorCode.DAEMON_NOT_RUNNING : PaseoErrorCode.FAILED;
+            return new PaseoError(code, _string(error?.message) || trimmed, exitStatus);
         } catch {
             // not JSON, use the raw text
         }
-        return trimmed;
+        return new PaseoError(PaseoErrorCode.FAILED, trimmed, exitStatus);
     }
-    return "";
+    return new PaseoError(PaseoErrorCode.FAILED, "", exitStatus);
+}
+
+export function parseDaemonCommand(command) {
+    const [, argv] = GLib.shell_parse_argv(command);
+    if (!argv[0]) {
+        throw new Error("Missing daemon start executable");
+    }
+    // Expand after parsing so even a quoted "~/.paseo/" stays a single argument.
+    return argv.map((arg) => arg.replace(/^~(?=\/|$)/, () => GLib.get_home_dir()));
+}
+
+export async function startDaemon(command, cancellable, options = {}) {
+    const [executable, ...args] = parseDaemonCommand(command);
+    const { exitStatus } = await _runPaseo(executable, args, cancellable, options);
+    if (exitStatus !== 0) {
+        // The configured command's output may contain private information.
+        throw new PaseoError(PaseoErrorCode.FAILED, "", exitStatus);
+    }
 }
 
 // The JSON comes from an external tool: keep only known fields with the expected
@@ -241,7 +256,7 @@ export async function fetchUsage(paseoExecutable, cancellable, { refresh = false
     }
     const { exitStatus, stdout, stderr } = await _runPaseo(paseoExecutable, args, cancellable, options);
     if (exitStatus !== 0) {
-        throw new PaseoError(PaseoErrorCode.FAILED, _errorMessage(stderr, stdout), exitStatus);
+        throw _commandError(stderr, stdout, exitStatus);
     }
 
     let data;
@@ -259,7 +274,7 @@ export async function fetchUsage(paseoExecutable, cancellable, { refresh = false
 export async function fetchVersion(paseoExecutable, cancellable, options = {}) {
     const { exitStatus, stdout, stderr } = await _runPaseo(paseoExecutable, ["--version"], cancellable, options);
     if (exitStatus !== 0) {
-        throw new PaseoError(PaseoErrorCode.FAILED, _errorMessage(stderr, stdout), exitStatus);
+        throw _commandError(stderr, stdout, exitStatus);
     }
     return stdout.trim();
 }
