@@ -95,7 +95,7 @@ to start Paseo independently of the extension, leave the option off, create
 [Desktop Entry]
 Type=Application
 Name=Paseo Daemon
-Exec=/usr/local/bin/paseo daemon start --home "/home/your-user/.paseo/"
+Exec=/usr/local/bin/paseo daemon start --home "~/.paseo/"
 TryExec=/usr/local/bin/paseo
 Terminal=false
 ```
