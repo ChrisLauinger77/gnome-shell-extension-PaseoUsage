@@ -1,6 +1,6 @@
 {
     "name": "gnome-shell-extension-paseousage",
-    "version": "51.1.1",
+    "version": "51.2.0",
     "description": "Gnome Shell Extension to visualize the plan usage reported by the Paseo command line tool",
     "private": true,
     "scripts": {
