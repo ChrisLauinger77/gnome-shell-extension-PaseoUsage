@@ -4,8 +4,8 @@
 // the module works in GNOME Shell, in the preferences process and in plain gjs.
 //
 // Usage and version checks use the paseo-executable setting with fixed arguments.
-// Only opt-in daemon startup takes a complete command line. All three are run
-// directly, without a shell.
+// Only opt-in daemon startup takes a complete command line. It runs in its own
+// systemd user scope. None of the commands are interpreted by a shell.
 
 import GLib from "gi://GLib";
 import Gio from "gi://Gio";
@@ -47,12 +47,14 @@ function _communicate(proc, cancellable) {
 
 // `cancellable` is required: the extension passes the one it cancels in disable(),
 // the preferences the one they cancel when the window closes.
-async function _runPaseo(paseoExecutable, args, cancellable, { timeoutSeconds = 30, subprocesses = null } = {}) {
+async function _runPaseo(executable, args, cancellable, { timeoutSeconds = 30, subprocesses = null, silent = false } = {}) {
     let proc;
     try {
         proc = new Gio.Subprocess({
-            argv: [paseoExecutable, ...args],
-            flags: Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
+            argv: [executable, ...args],
+            flags: silent
+                ? Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE
+                : Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE,
         });
         proc.init(cancellable);
     } catch (error) {
@@ -133,11 +135,19 @@ export function parseDaemonCommand(command) {
     return argv.map((arg) => arg.replace(/^~(?=\/|$)/, () => GLib.get_home_dir()));
 }
 
-export async function startDaemon(command, cancellable, options = {}) {
-    const [executable, ...args] = parseDaemonCommand(command);
-    const { exitStatus } = await _runPaseo(executable, args, cancellable, options);
+// Match the readiness deadline of `paseo daemon start`. Usage checks stay at 30 seconds.
+export async function startDaemon(command, cancellable, { timeoutSeconds = 600, subprocesses } = {}) {
+    // The launcher exits at readiness. Its descendants stay in the scope, outside
+    // GNOME Shell's service, without keeping any output pipes open.
+    const args = [
+        "--user", "--scope", "--slice=app.slice", "--collect", "--quiet",
+        "--description=Paseo daemon", "--expand-environment=no", "--",
+        ...parseDaemonCommand(command),
+    ];
+    const { exitStatus } = await _runPaseo("systemd-run", args, cancellable, {
+        timeoutSeconds, subprocesses, silent: true,
+    });
     if (exitStatus !== 0) {
-        // The configured command's output may contain private information.
         throw new PaseoError(PaseoErrorCode.FAILED, "", exitStatus);
     }
 }

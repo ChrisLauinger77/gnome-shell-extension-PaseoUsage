@@ -55,16 +55,22 @@ The option is off by default. The default command is
 /usr/local/bin/paseo daemon start --home "~/.paseo/"
 ```
 
-The extension expands `~/` to your home directory even inside quotes. It runs the
-command directly, without a shell. Quote paths containing spaces. If Paseo is
-installed elsewhere, update both **Paseo executable** and **Daemon start command**.
-The command should start the daemon used by `paseo usage --json` and exit within
-30 seconds.
+The extension expands `~/` to your home directory even inside quotes. Quote paths
+containing spaces. If Paseo is installed elsewhere, update both **Paseo executable**
+and **Daemon start command**.
+
+Automatic startup requires a running systemd user manager and `systemd-run`
+version 254 or newer. The extension runs the command without a shell in a
+separate user scope so the daemon and its agents run outside GNOME Shell's
+service. If the scope cannot be created, the extension skips startup and
+shows an error.
 
 When you enable the option or the extension, Paseo Usage checks for usage first.
 If Paseo reports `DAEMON_NOT_RUNNING`, the extension runs the command once and
-checks usage again. Regular refreshes leave a stopped daemon alone. Turning off
-the option or disabling the extension leaves a running daemon alone.
+waits up to 10 minutes for it to finish. It checks usage again after the command
+succeeds or times out, even with automatic refreshes off. Regular refreshes
+leave a stopped daemon alone. Turning off the option or disabling the extension
+leaves a running daemon alone.
 
 #### Alternative using a desktop entry
 

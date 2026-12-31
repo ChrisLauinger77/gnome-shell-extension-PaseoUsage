@@ -261,6 +261,35 @@ async function testDaemonStartup() {
 
     toggle(false);
     T.writeFake("starts", "");
+    T.writeFake("scope-error", "unavailable");
+    settings().set_string("daemon-start-command", command);
+    toggle(true);
+    T.check("failed scope never falls back to a direct launch", await idle() && starts() === "" && T.extension()._state.error?.hint);
+    T.writeFake("scope-error", "");
+
+    // Accelerate the launcher's deadline in this isolated shell. The fake daemon
+    // becomes ready while its launcher is still waiting, with refresh timers off.
+    toggle(false);
+    settings().set_string("daemon-start-command", `${command} --slow`);
+    const addSeconds = GLib.timeout_add_seconds;
+    let shortened = false;
+    GLib.timeout_add_seconds = (priority, seconds, callback) => {
+        if (seconds === 600) {
+            shortened = true;
+            return addSeconds(priority, 1, callback);
+        }
+        return addSeconds(priority, seconds, callback);
+    };
+    try {
+        toggle(true);
+        T.check("startup timeout retries usage once", await idle() && shortened && starts() === home && !T.extension()._state.error);
+    } finally {
+        GLib.timeout_add_seconds = addSeconds;
+    }
+
+    toggle(false);
+    T.writeFake("starts", "");
+    T.writeFake("daemon", "DAEMON_NOT_RUNNING");
     settings().set_string("daemon-start-command", `${command} --wait`);
     toggle(true);
     T.check("startup in flight", await T.waitFor(() => starts() === home));

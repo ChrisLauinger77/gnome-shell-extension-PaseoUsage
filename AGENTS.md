@@ -138,8 +138,10 @@ Notes:
   `--refresh`), and starts the refresh timer (`refresh-interval` minutes, 0 is
   off). Timer refreshes use `--refresh`.
 - With `autostart-daemon` enabled, the initial refresh and switching the
-  option on can start the daemon on `DAEMON_NOT_RUNNING`. Queue one usage
-  retry after startup. Ordinary refreshes must not restart a stopped daemon.
+  option on can start the daemon on `DAEMON_NOT_RUNNING`. Use a separate
+  `systemd-run --user --scope` for startup, with no direct launch fallback.
+  Queue one usage retry after success or the 600-second startup timeout.
+  Ordinary refreshes must not restart a stopped daemon.
 - `disable()` must cancel the cancellable, force-exit running subprocesses,
   remove GLib sources, disconnect settings signals, destroy the indicator, and
   clear references. It must stay synchronous (GNOME 51 rejects async disable).

@@ -99,17 +99,20 @@ export default class PaseoUsage extends Extension {
             if (isCancelledError(error) || this._isOutdated(request, cancellable)) {
                 return;
             }
-            this._setState({
-                error: {
-                    message: _("Could not start the Paseo daemon."),
-                    hint: _("Check the daemon start command in the preferences."),
-                },
-                refreshing: false,
-            });
-            return;
+            if (error?.code !== PaseoErrorCode.TIMEOUT) {
+                this._setState({
+                    error: {
+                        message: _("Could not start the Paseo daemon."),
+                        hint: _("Check the start command and make sure systemd-run --user is available."),
+                    },
+                    refreshing: false,
+                });
+                return;
+            }
+            this._logOutput("Daemon startup timed out, checking usage again");
         }
         if (!this._isOutdated(request, cancellable)) {
-            // Read usage once more without another start attempt. Keep any queued forced refresh.
+            // The daemon may be ready even if the launcher timed out. Preserve any forced refresh.
             this._queuedRefresh ??= { force: false, autostart: false };
         }
     }

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PaseoUsage\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 12:04+0100\n"
+"POT-Creation-Date: 2026-12-31 12:16+0100\n"
 "PO-Revision-Date: 2026-11-21 16:23+0100\n"
 "Last-Translator: Christian Lauinger <christian@lauinger-clan.de>\n"
 "Language-Team: \n"
@@ -16,15 +16,17 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: Poedit 3.10\n"
 
-#: PaseoUsage@lauinger-clan.de/extension.js:104
+#: PaseoUsage@lauinger-clan.de/extension.js:105
 msgid "Could not start the Paseo daemon."
 msgstr "Der Paseo-Daemon konnte nicht gestartet werden."
 
-#: PaseoUsage@lauinger-clan.de/extension.js:105
-msgid "Check the daemon start command in the preferences."
-msgstr "Überprüfe den Startbefehl für den Daemon in den Einstellungen."
+#: PaseoUsage@lauinger-clan.de/extension.js:106
+msgid "Check the start command and make sure systemd-run --user is available."
+msgstr ""
+"Überprüfe den Startbefehl und stelle sicher, dass systemd-run --user "
+"verfügbar ist."
 
-#: PaseoUsage@lauinger-clan.de/extension.js:146
+#: PaseoUsage@lauinger-clan.de/extension.js:149
 msgid "Check the paseo executable in the preferences."
 msgstr "Überprüfe die paseo-Programmdatei in den Einstellungen."
 
@@ -304,8 +306,8 @@ msgid ""
 "Start the daemon if it is not running when the extension or this option is "
 "enabled."
 msgstr ""
-"Den Daemon beim Aktivieren der Erweiterung oder dieser Option starten, "
-"falls er noch nicht läuft."
+"Den Daemon beim Aktivieren der Erweiterung oder dieser Option starten, falls "
+"er noch nicht läuft."
 
 #: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:16
 #: PaseoUsage@lauinger-clan.de/ui/prefs.ui:42

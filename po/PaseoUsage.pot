@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 12:04+0100\n"
+"POT-Creation-Date: 2026-12-31 12:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,15 +18,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: PaseoUsage@lauinger-clan.de/extension.js:104
+#: PaseoUsage@lauinger-clan.de/extension.js:105
 msgid "Could not start the Paseo daemon."
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/extension.js:105
-msgid "Check the daemon start command in the preferences."
+#: PaseoUsage@lauinger-clan.de/extension.js:106
+msgid "Check the start command and make sure systemd-run --user is available."
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/extension.js:146
+#: PaseoUsage@lauinger-clan.de/extension.js:149
 msgid "Check the paseo executable in the preferences."
 msgstr ""
 

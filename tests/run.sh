@@ -30,9 +30,30 @@ if ! (cd "$repo_dir/$extension" && gnome-extensions pack --podir=../po/ --out-di
   exit 1
 fi
 installed="$tmp/data/gnome-shell/extensions/$extension"
-mkdir -p "$installed" "$tmp/config" "$tmp/cache" "$tmp/state" "$tmp/fake"
+mkdir -p "$installed" "$tmp/config" "$tmp/cache" "$tmp/state" "$tmp/fake" "$tmp/bin"
 unzip -q "$tmp/$extension.shell-extension.zip" -d "$installed"
 glib-compile-schemas "$installed/schemas"
+
+# Private test sessions have no user systemd manager. Check the scope options
+# and forward the remaining argv unchanged to the fake CLI.
+cat >"$tmp/bin/systemd-run" <<'EOF'
+#!/bin/sh
+user=no scope=no literal=no
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --user) user=yes ;;
+    --scope) scope=yes ;;
+    --expand-environment=no) literal=yes ;;
+    --) shift; break ;;
+  esac
+  shift
+done
+[ "$user$scope$literal" = yesyesyes ] && [ "$1" = "$PASEO_FAKE" ] || exit 1
+[ ! -s "$PASEO_FAKE_DIR/scope-error" ] || exit 1
+export PASEO_FAKE_SCOPED=1
+exec "$@"
+EOF
+chmod +x "$tmp/bin/systemd-run"
 
 status=0
 
@@ -58,6 +79,7 @@ run_shell() {
   echo 0 >"$tmp/fake/delay"
   echo 2 >"$tmp/fake/providers"
   env -u WAYLAND_DISPLAY -u DISPLAY \
+    PATH="$tmp/bin:$PATH" \
     XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache" XDG_STATE_HOME="$tmp/state" \
     GSETTINGS_BACKEND=memory PASEO_FAKE="$tests_dir/fake-paseo.sh" PASEO_FAKE_DIR="$tmp/fake" TEST_SUITE="$suite" \
     ${extra_env/#-/} \
