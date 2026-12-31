@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 17:23+0100\n"
+"POT-Creation-Date: 2026-12-31 12:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,31 +18,43 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: PaseoUsage@lauinger-clan.de/extension.js:111
+#: PaseoUsage@lauinger-clan.de/extension.js:116
+msgid "Could not start the Paseo daemon."
+msgstr ""
+
+#: PaseoUsage@lauinger-clan.de/extension.js:117
+msgid "Check the start command and make sure systemd-run --user is available."
+msgstr ""
+
+#: PaseoUsage@lauinger-clan.de/extension.js:162
 msgid "Check the paseo executable in the preferences."
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/prefs.js:25
+#: PaseoUsage@lauinger-clan.de/prefs.js:26
 msgid "Checking…"
 msgstr ""
 
 #. Translators: %s is the version of the paseo command line tool
-#: PaseoUsage@lauinger-clan.de/prefs.js:30
+#: PaseoUsage@lauinger-clan.de/prefs.js:31
 #, javascript-format
 msgid "paseo %s found"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/prefs.js:37
+#: PaseoUsage@lauinger-clan.de/prefs.js:38
 msgid "Not found or not executable"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/prefs.js:38
+#: PaseoUsage@lauinger-clan.de/prefs.js:39
 msgid "The paseo command failed"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/prefs.js:60
+#: PaseoUsage@lauinger-clan.de/prefs.js:61
 #: PaseoUsage@lauinger-clan.de/ui/prefs.ui:19
 msgid "Select the paseo executable"
+msgstr ""
+
+#: PaseoUsage@lauinger-clan.de/prefs.js:99
+msgid "Invalid daemon start command"
 msgstr ""
 
 #. Translators: remaining share or amount of a usage limit, e.g. "82% left"
@@ -247,7 +259,7 @@ msgid "Usage"
 msgstr ""
 
 #: PaseoUsage@lauinger-clan.de/lib/usageView.js:151
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:74
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:87
 msgid "Refresh"
 msgstr ""
 
@@ -283,43 +295,67 @@ msgstr ""
 msgid "File and path of the paseo executable"
 msgstr ""
 
+#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:11
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:36
+msgid "Start the Paseo daemon automatically"
+msgstr ""
+
 #: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:12
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:37
+msgid ""
+"Start the daemon if needed when the extension or this option is enabled, "
+"including after unlocking the screen."
+msgstr ""
+
+#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:16
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:42
+msgid "Daemon start command"
+msgstr ""
+
+#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:17
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:43
+msgid ""
+"The command must start the daemon in the background and exit. It runs "
+"without a shell. Use ~/ for your home directory."
+msgstr ""
+
+#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:22
 msgid "Refresh interval"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:13
+#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:23
 msgid ""
 "Minutes between automatic usage refreshes. 0 turns automatic refreshes off."
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:22
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:42
+#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:32
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:55
 msgid "Panel display"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:23
+#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:33
 msgid ""
 "What the panel button shows: only the icon, the icon with the summary "
 "percentages, or the icon with small bars and percentages"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:32
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:57
+#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:42
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:70
 msgid "Panel position"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:33
+#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:43
 msgid ""
 "Where the panel button is placed: in the left, center or right part of the "
 "top panel"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:37
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:97
+#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:47
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:110
 msgid "Enable logging"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:38
+#: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:48
 msgid "Write debug output of the extension to the system journal"
 msgstr ""
 
@@ -347,60 +383,60 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:38
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:51
 msgid "Panel"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:39
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:52
 msgid ""
 "Left click shows the usage. Right click also refreshes it when the last "
 "refresh is older than one minute. Middle click opens these preferences."
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:43
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:56
 msgid "What the panel button shows"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:47
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:60
 msgid "Icon only"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:48
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:61
 msgid "Icon and percentages"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:49
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:62
 msgid "Icon, bars and percentages"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:58
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:71
 msgid "Where the panel button is placed in the top panel"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:62
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:75
 msgid "Left"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:63
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:76
 msgid "Center"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:64
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:77
 msgid "Right"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:77
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:90
 msgid "Refresh interval (minutes)"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:78
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:91
 msgid "Minutes between automatic refreshes, 0 turns them off"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:94
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:107
 msgid "Debugging"
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:98
+#: PaseoUsage@lauinger-clan.de/ui/prefs.ui:111
 msgid "Write debug output to the system journal"
 msgstr ""

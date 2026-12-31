@@ -14,6 +14,7 @@ Gnome Shell Extension to visualize the plan usage of your coding agents as repor
 - The popup shows one card per provider (Claude, Codex, …) with plan, usage bars, reset times, credits and account.
 - Shows when the usage was last refreshed successfully.
 - Refreshes automatically in a configurable interval (0 – 60 minutes, 0 turns it off).
+- Optionally starts the Paseo daemon when the extension is enabled.
 - Mouse buttons on the panel button:
     - Left click: show the usage.
     - Right click: refresh the usage (when the last refresh is older than one minute) and show it.
@@ -36,7 +37,7 @@ Gnome Shell Extension to visualize the plan usage of your coding agents as repor
 
 # Requirements
 
-Install [Paseo](https://github.com/getpaseo/paseo) and make sure its daemon is running. You can test the command line tool manually:
+Install [Paseo](https://github.com/getpaseo/paseo) and start its daemon or enable automatic startup below. You can test the command line tool manually:
 
 ```bash
 paseo usage --json
@@ -46,7 +47,47 @@ The extension uses `/usr/local/bin/paseo` by default. A different location can b
 
 ### Start the Paseo daemon at login
 
-To see your usage after logging in without first opening the Paseo app, create
+Middle-click the panel indicator to open preferences. Check **Daemon start command**
+and apply any edits before turning on **Start the Paseo daemon automatically**.
+The option is off by default. The default command is
+
+```text
+/usr/local/bin/paseo daemon start --home "~/.paseo/"
+```
+
+**The command must start the daemon in the background and exit.** A foreground
+daemon will be terminated when the command times out or is cancelled.
+The extension expands `~/` to your home directory even inside quotes. Quote paths
+containing spaces. If Paseo is installed elsewhere, update both **Paseo executable**
+and **Daemon start command**.
+
+Automatic startup requires a running systemd user manager and `systemd-run`
+version 254 or newer. The extension runs the command without a shell in a
+separate user scope so the daemon and its agents run outside GNOME Shell's
+service. If the scope cannot be created, the extension skips startup and
+shows an error.
+
+Paseo Usage checks usage when you turn on automatic startup and each time GNOME
+enables the extension. With automatic startup on, applying a change to **Paseo
+executable** or **Daemon start command** also triggers this check. If Paseo
+reports `DAEMON_NOT_RUNNING`, the extension runs the command once and waits up to
+10 minutes for it to finish. Changing either setting or turning off automatic
+startup cancels a pending start command immediately. If you turn off automatic
+startup during a launch, the extension checks usage once more without trying
+to start the daemon again. It also checks usage after the command succeeds
+or times out, even with automatic refreshes off.
+
+**Unlocking the screen can restart a daemon you stopped manually.** GNOME
+disables the extension on lock, which cancels any start command still in
+progress. On unlock, GNOME enables the extension again and the startup check
+runs again. Regular refreshes leave a stopped daemon alone. To keep it stopped
+across unlocks, turn off automatic startup. Turning it off leaves an already
+running daemon alone.
+
+#### Alternative using a desktop entry
+
+Use just one startup method to avoid two commands racing at login. If you prefer
+to start Paseo independently of the extension, leave the option off, create
 `~/.config/autostart/` if it does not exist and save the following as
 `~/.config/autostart/paseo-daemon.desktop`:
 

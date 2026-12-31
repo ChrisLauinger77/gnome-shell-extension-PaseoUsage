@@ -31,6 +31,19 @@
             <property name="subtitle-selectable">true</property>
           </object>
         </child>
+        <child>
+          <object class="AdwSwitchRow" id="PaseoUsage_row_autostart">
+            <property name="title" translatable="yes">Start the Paseo daemon automatically</property>
+            <property name="subtitle" translatable="yes">Start the daemon if needed when the extension or this option is enabled, including after unlocking the screen.</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwEntryRow" id="PaseoUsage_row_daemoncommand">
+            <property name="title" translatable="yes">Daemon start command</property>
+            <property name="tooltip-text" translatable="yes">The command must start the daemon in the background and exit. It runs without a shell. Use ~/ for your home directory.</property>
+            <property name="show-apply-button">true</property>
+          </object>
+        </child>
       </object>
     </child>
     <child>

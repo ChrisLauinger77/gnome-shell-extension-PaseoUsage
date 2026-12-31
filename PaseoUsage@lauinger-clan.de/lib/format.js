@@ -258,7 +258,7 @@ export function formatClientError(error, executable) {
     if (error?.code === PaseoErrorCode.INVALID_OUTPUT) {
         return _("Unexpected output from paseo");
     }
-    if (error?.code === PaseoErrorCode.FAILED) {
+    if (error?.code === PaseoErrorCode.FAILED || error?.code === PaseoErrorCode.DAEMON_NOT_RUNNING) {
         return error.detail || _("paseo exited with status %d").format(error.exitStatus ?? -1);
     }
     return String(error?.message ?? error);

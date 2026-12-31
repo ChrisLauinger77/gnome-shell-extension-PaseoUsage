@@ -5,6 +5,26 @@ if [ "$1" = "--version" ]; then
   echo "0.0.0-fake"
   exit 0
 fi
+if [ "$1 $2" = "daemon start" ]; then
+  printf '%s\n' "$4" >>"$PASEO_FAKE_DIR/starts"
+  [ "$PASEO_FAKE_SCOPED" = 1 ] || exit 1
+  case "$5" in
+    --slow) echo running >"$PASEO_FAKE_DIR/daemon"; exec sleep 15 ;;
+    --fail) echo "private command output" >&2; exit 1 ;;
+    --wait) exec sleep 15 ;;
+    --noop) exit 0 ;;
+  esac
+  echo running >"$PASEO_FAKE_DIR/daemon"
+  exit 0
+fi
+if [ -f "$PASEO_FAKE_DIR/daemon" ]; then
+  printf '%s\n' "$*" >>"$PASEO_FAKE_DIR/usage"
+  code=$(cat "$PASEO_FAKE_DIR/daemon")
+  if [ "$code" != "running" ]; then
+    printf '{"error":{"code":"%s","message":"Fake daemon error"}}\n' "$code" >&2
+    exit 1
+  fi
+fi
 sleep "$(cat "$PASEO_FAKE_DIR/delay")"
 n=$(cat "$PASEO_FAKE_DIR/providers")
 now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
