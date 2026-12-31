@@ -137,8 +137,9 @@ Notes:
   the indicator, starts an initial refresh from the Paseo daemon cache (no
   `--refresh`), and starts the refresh timer (`refresh-interval` minutes, 0 is
   off). Timer refreshes use `--refresh`.
-- With `autostart-daemon` enabled, the initial refresh and switching the
-  option on can start the daemon on `DAEMON_NOT_RUNNING`. Use a separate
+- With `autostart-daemon` enabled, check for `DAEMON_NOT_RUNNING` on each
+  enable (including unlock), on switching the option on and on changes to
+  `paseo-executable` or `daemon-start-command`. Use a separate
   `systemd-run --user --scope` for startup, with no direct launch fallback.
   Queue one usage retry after success or the 600-second startup timeout.
   Ordinary refreshes must not restart a stopped daemon.

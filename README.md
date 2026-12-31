@@ -65,12 +65,19 @@ separate user scope so the daemon and its agents run outside GNOME Shell's
 service. If the scope cannot be created, the extension skips startup and
 shows an error.
 
-When you enable the option or the extension, Paseo Usage checks for usage first.
-If Paseo reports `DAEMON_NOT_RUNNING`, the extension runs the command once and
-waits up to 10 minutes for it to finish. It checks usage again after the command
-succeeds or times out, even with automatic refreshes off. Regular refreshes
-leave a stopped daemon alone. Turning off the option or disabling the extension
-leaves a running daemon alone.
+Paseo Usage checks usage when you turn on automatic startup and each time GNOME
+enables the extension. With automatic startup on, applying a change to **Paseo
+executable** or **Daemon start command** also triggers this check. If Paseo
+reports `DAEMON_NOT_RUNNING`, the extension runs the command once and waits up to
+10 minutes for it to finish. It checks usage again after the command succeeds
+or times out, even with automatic refreshes off.
+
+**Unlocking the screen can restart a daemon you stopped manually.** GNOME
+disables the extension on lock, which cancels any start command still in
+progress. On unlock, GNOME enables the extension again and the startup check
+runs again. Regular refreshes leave a stopped daemon alone. To keep it stopped
+across unlocks, turn off automatic startup. Turning it off leaves an already
+running daemon alone.
 
 #### Alternative using a desktop entry
 

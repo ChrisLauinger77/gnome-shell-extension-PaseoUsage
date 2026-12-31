@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 12:16+0100\n"
+"POT-Creation-Date: 2026-12-31 12:21+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,15 +18,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: PaseoUsage@lauinger-clan.de/extension.js:105
+#: PaseoUsage@lauinger-clan.de/extension.js:110
 msgid "Could not start the Paseo daemon."
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/extension.js:106
+#: PaseoUsage@lauinger-clan.de/extension.js:111
 msgid "Check the start command and make sure systemd-run --user is available."
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/extension.js:149
+#: PaseoUsage@lauinger-clan.de/extension.js:154
 msgid "Check the paseo executable in the preferences."
 msgstr ""
 
@@ -303,8 +303,8 @@ msgstr ""
 #: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:12
 #: PaseoUsage@lauinger-clan.de/ui/prefs.ui:37
 msgid ""
-"Start the daemon if it is not running when the extension or this option is "
-"enabled."
+"Start the daemon if needed when the extension or this option is enabled, "
+"including after unlocking the screen."
 msgstr ""
 
 #: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:16

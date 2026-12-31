@@ -34,7 +34,7 @@
         <child>
           <object class="AdwSwitchRow" id="PaseoUsage_row_autostart">
             <property name="title" translatable="yes">Start the Paseo daemon automatically</property>
-            <property name="subtitle" translatable="yes">Start the daemon if it is not running when the extension or this option is enabled.</property>
+            <property name="subtitle" translatable="yes">Start the daemon if needed when the extension or this option is enabled, including after unlocking the screen.</property>
           </object>
         </child>
         <child>

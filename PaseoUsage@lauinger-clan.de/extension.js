@@ -58,7 +58,10 @@ export default class PaseoUsage extends Extension {
         }
 
         const cancellable = this._cancellable;
-        const request = { force, executable, autostart };
+        // Read the command even when the daemon is running so GSettings reports
+        // later edits. A queued check will use the new command if it changes.
+        const startCommand = autostart ? this._settings.get_string("daemon-start-command") : null;
+        const request = { force, executable, startCommand };
         this._activeRequest = request;
         this._doRefresh(request, cancellable)
             .catch((error) => this.getLogger().error(`Refreshing usage failed: ${error}`))
@@ -85,14 +88,16 @@ export default class PaseoUsage extends Extension {
 
     _isOutdated(request, cancellable) {
         return (
-            this._isCancelled(cancellable) || request.executable !== this._settings.get_string("paseo-executable")
+            this._isCancelled(cancellable) ||
+            request.executable !== this._settings.get_string("paseo-executable") ||
+            (request.startCommand !== null && this._queuedRefresh?.autostart === true)
         );
     }
 
     async _startDaemon(request, cancellable) {
         this._logOutput("Starting the Paseo daemon");
         try {
-            await startDaemon(this._settings.get_string("daemon-start-command"), cancellable, {
+            await startDaemon(request.startCommand, cancellable, {
                 subprocesses: this._subprocesses,
             });
         } catch (error) {
@@ -129,12 +134,12 @@ export default class PaseoUsage extends Extension {
                 subprocesses: this._subprocesses,
             });
         } catch (error) {
-            // Results for a changed executable are dropped, a queued refresh follows.
+            // A queued refresh handles changes to the executable or start command.
             if (isCancelledError(error) || this._isOutdated(request, cancellable)) {
                 return;
             }
             if (
-                request.autostart &&
+                request.startCommand !== null &&
                 error?.code === PaseoErrorCode.DAEMON_NOT_RUNNING &&
                 this._settings.get_boolean("autostart-daemon")
             ) {
@@ -225,16 +230,16 @@ export default class PaseoUsage extends Extension {
 
         this._addIndicator();
 
+        const refreshForPaseoSetting = (settings, key) => {
+            const autostart = settings.get_boolean("autostart-daemon");
+            if (autostart || key === "paseo-executable") {
+                this.refresh({ autostart });
+            }
+        };
         const settingsToMonitor = [
-            { key: "paseo-executable", callback: () => this.refresh({ force: false }) },
-            {
-                key: "autostart-daemon",
-                callback: () => {
-                    if (this._settings.get_boolean("autostart-daemon")) {
-                        this.refresh({ autostart: true });
-                    }
-                },
-            },
+            { key: "paseo-executable", callback: refreshForPaseoSetting },
+            { key: "autostart-daemon", callback: refreshForPaseoSetting },
+            { key: "daemon-start-command", callback: refreshForPaseoSetting },
             { key: "refresh-interval", callback: () => this._startRefreshTimer() },
             { key: "panel-display", callback: () => this._indicator.updatePanel() },
             { key: "panel-position", callback: () => this._moveIndicator() },

@@ -218,19 +218,25 @@ async function main() {
     await testDaemonStartup();
 }
 
+function readFake(name) {
+    return new TextDecoder().decode(GLib.file_get_contents(`${GLib.getenv("PASEO_FAKE_DIR")}/${name}`)[1]);
+}
+
+const starts = () => readFake("starts");
+const idle = () => T.waitFor(() => !T.extension()._activeRequest);
+const toggleAutostart = (enabled) => settings().set_boolean("autostart-daemon", enabled);
+
 async function testDaemonStartup() {
     const command = `"${GLib.getenv("PASEO_FAKE")}" daemon start --home "~/.paseo test/"`;
-    const starts = () => new TextDecoder().decode(GLib.file_get_contents(`${GLib.getenv("PASEO_FAKE_DIR")}/starts`)[1]);
-    const idle = () => T.waitFor(() => !T.extension()._activeRequest);
-    const toggle = (enabled) => settings().set_boolean("autostart-daemon", enabled);
     T.writeFake("starts", "");
     T.writeFake("daemon", "DAEMON_NOT_RUNNING");
     settings().set_string("daemon-start-command", command);
+    T.check("editing the command while opted out does nothing", !T.extension()._activeRequest);
     T.extension().refresh();
     T.check("opted out by default", await idle() && starts() === "" && T.extension()._state.error?.message === "Fake daemon error");
 
     const home = `${GLib.get_home_dir()}/.paseo test/\n`;
-    toggle(true);
+    toggleAutostart(true);
     T.check("opt-in starts once with expanded home and retries usage", await idle() && starts() === home && !T.extension()._state.error);
     await T.stop();
     await T.start();
@@ -241,36 +247,87 @@ async function testDaemonStartup() {
     T.check("ordinary refresh does not restart a stopped daemon", await idle() && starts() === home);
     await T.stop();
     await T.start();
-    T.check("enable starts a missing daemon", starts() === home.repeat(2));
+    T.check("re-enabling restarts a deliberately stopped daemon", starts() === home.repeat(2));
 
-    toggle(false);
+    // Exercise the same session mode change as locking, inside the nested shell.
+    T.writeFake("daemon", "DAEMON_NOT_RUNNING");
+    Main.sessionMode.pushMode("unlock-dialog");
+    try {
+        T.check("lock disables the extension", await T.waitFor(() => !T.indicator()));
+    } finally {
+        Main.sessionMode.popMode("unlock-dialog");
+    }
+    T.check("unlock restarts a stopped daemon once",
+        await T.waitFor(() => T.extension()._state?.entries && !T.extension()._activeRequest) && starts() === home.repeat(3));
+
+    await testDaemonSettings(command, home);
+    await testDaemonTimeoutAndDisable(command, home);
+}
+
+async function testDaemonSettings(command, home) {
+    const executable = GLib.getenv("PASEO_FAKE");
+    const missing = `${GLib.getenv("PASEO_FAKE_DIR")}/missing`;
+    const missingReported = async () => await idle() && T.extension()._state.error?.message.includes(missing);
+    const startedOnce = async () => await idle() && starts() === home && !T.extension()._state.error;
+
+    toggleAutostart(false);
     T.writeFake("starts", "");
     T.writeFake("daemon", "OTHER_ERROR");
-    toggle(true);
+    toggleAutostart(true);
     T.check("other failures never trigger startup", await idle() && starts() === "");
     T.writeFake("daemon", "DAEMON_NOT_RUNNING");
     for (const flag of ["--noop", "--fail"]) {
-        toggle(false);
+        toggleAutostart(false);
         T.writeFake("starts", "");
         settings().set_string("daemon-start-command", `${command} ${flag}`);
-        toggle(true);
+        toggleAutostart(true);
         T.check(`${flag}: no retry loop`, await idle() && starts() === home && Boolean(T.extension()._state.error));
     }
     const { message, hint } = T.extension()._state.error;
     T.check("startup failure gives a hint without command output", hint && !message.includes("private"));
 
-    toggle(false);
     T.writeFake("starts", "");
+    settings().set_string("daemon-start-command", command);
+    T.check("correcting the command retries startup", await startedOnce());
+
+    // The first usage request is still in flight when the executable changes.
+    T.writeFake("starts", "");
+    T.writeFake("daemon", "DAEMON_NOT_RUNNING");
+    settings().set_string("daemon-start-command", `${command} --delayed`);
+    T.check("command edit starts a usage check", Boolean(T.extension()._activeRequest));
+    settings().set_string("paseo-executable", missing);
+    T.check("outdated check cannot start the daemon", await missingReported() && starts() === "");
+
+    settings().set_string("paseo-executable", executable);
+    T.check("corrected executable starts the daemon", await T.waitFor(() => starts() === home));
+    settings().set_string("paseo-executable", missing);
+    T.check("executable changed during startup wins", await missingReported() && starts() === home);
+    settings().set_string("paseo-executable", executable);
+    T.check("corrected executable reads the now running daemon", await startedOnce());
+
+    toggleAutostart(false);
+    T.writeFake("starts", "");
+    T.writeFake("daemon", "DAEMON_NOT_RUNNING");
     T.writeFake("scope-error", "unavailable");
     settings().set_string("daemon-start-command", command);
-    toggle(true);
+    toggleAutostart(true);
     T.check("failed scope never falls back to a direct launch", await idle() && starts() === "" && T.extension()._state.error?.hint);
     T.writeFake("scope-error", "");
 
+    settings().set_string("paseo-executable", missing);
+    T.check("missing executable reported", await missingReported());
+    settings().set_string("paseo-executable", executable);
+    T.check("fixing executable retries after failed start", await startedOnce());
+}
+
+async function testDaemonTimeoutAndDisable(command, home) {
+    T.writeFake("starts", "");
+    T.writeFake("daemon", "DAEMON_NOT_RUNNING");
     // Accelerate the launcher's deadline in this isolated shell. The fake daemon
     // becomes ready while its launcher is still waiting, with refresh timers off.
-    toggle(false);
+    toggleAutostart(false);
     settings().set_string("daemon-start-command", `${command} --slow`);
+    T.writeFake("usage", "");
     const addSeconds = GLib.timeout_add_seconds;
     let shortened = false;
     GLib.timeout_add_seconds = (priority, seconds, callback) => {
@@ -281,17 +338,18 @@ async function testDaemonStartup() {
         return addSeconds(priority, seconds, callback);
     };
     try {
-        toggle(true);
-        T.check("startup timeout retries usage once", await idle() && shortened && starts() === home && !T.extension()._state.error);
+        toggleAutostart(true);
+        T.check("startup timeout recovers usage", await idle() && shortened && starts() === home && !T.extension()._state.error);
+        T.check("exactly one usage retry after timeout", readFake("usage") === "usage --json\nusage --json\n");
     } finally {
         GLib.timeout_add_seconds = addSeconds;
     }
 
-    toggle(false);
+    toggleAutostart(false);
     T.writeFake("starts", "");
     T.writeFake("daemon", "DAEMON_NOT_RUNNING");
     settings().set_string("daemon-start-command", `${command} --wait`);
-    toggle(true);
+    toggleAutostart(true);
     T.check("startup in flight", await T.waitFor(() => starts() === home));
     const processes = T.extension()._subprocesses;
     T.check("startup process tracked", processes.size === 1);
