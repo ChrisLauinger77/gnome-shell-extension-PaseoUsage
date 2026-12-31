@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 12:21+0100\n"
+"POT-Creation-Date: 2026-12-31 12:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,15 +18,15 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: PaseoUsage@lauinger-clan.de/extension.js:110
+#: PaseoUsage@lauinger-clan.de/extension.js:116
 msgid "Could not start the Paseo daemon."
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/extension.js:111
+#: PaseoUsage@lauinger-clan.de/extension.js:117
 msgid "Check the start command and make sure systemd-run --user is available."
 msgstr ""
 
-#: PaseoUsage@lauinger-clan.de/extension.js:154
+#: PaseoUsage@lauinger-clan.de/extension.js:162
 msgid "Check the paseo executable in the preferences."
 msgstr ""
 
@@ -314,7 +314,9 @@ msgstr ""
 
 #: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:17
 #: PaseoUsage@lauinger-clan.de/ui/prefs.ui:43
-msgid "The command runs without a shell. Use ~/ for your home directory."
+msgid ""
+"The command must start the daemon in the background and exit. It runs "
+"without a shell. Use ~/ for your home directory."
 msgstr ""
 
 #: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:22

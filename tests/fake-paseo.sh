@@ -9,7 +9,6 @@ if [ "$1 $2" = "daemon start" ]; then
   printf '%s\n' "$4" >>"$PASEO_FAKE_DIR/starts"
   [ "$PASEO_FAKE_SCOPED" = 1 ] || exit 1
   case "$5" in
-    --delayed) sleep 1 ;;
     --slow) echo running >"$PASEO_FAKE_DIR/daemon"; exec sleep 15 ;;
     --fail) echo "private command output" >&2; exit 1 ;;
     --wait) exec sleep 15 ;;

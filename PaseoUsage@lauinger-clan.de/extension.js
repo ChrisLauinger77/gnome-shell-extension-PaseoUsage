@@ -61,7 +61,7 @@ export default class PaseoUsage extends Extension {
         // Read the command even when the daemon is running so GSettings reports
         // later edits. A queued check will use the new command if it changes.
         const startCommand = autostart ? this._settings.get_string("daemon-start-command") : null;
-        const request = { force, executable, startCommand };
+        const request = { force, executable, startCommand, startCancellable: null };
         this._activeRequest = request;
         this._doRefresh(request, cancellable)
             .catch((error) => this.getLogger().error(`Refreshing usage failed: ${error}`))
@@ -89,6 +89,7 @@ export default class PaseoUsage extends Extension {
     _isOutdated(request, cancellable) {
         return (
             this._isCancelled(cancellable) ||
+            request.startCancellable?.is_cancelled() ||
             request.executable !== this._settings.get_string("paseo-executable") ||
             (request.startCommand !== null && this._queuedRefresh?.autostart === true)
         );
@@ -96,8 +97,13 @@ export default class PaseoUsage extends Extension {
 
     async _startDaemon(request, cancellable) {
         this._logOutput("Starting the Paseo daemon");
+        // Settings edits can interrupt the launcher without cancelling usage
+        // checks or the refresh queued for the new settings.
+        const startup = new Gio.Cancellable();
+        request.startCancellable = startup;
+        const cancelId = cancellable.connect(() => startup.cancel());
         try {
-            await startDaemon(request.startCommand, cancellable, {
+            await startDaemon(request.startCommand, startup, {
                 subprocesses: this._subprocesses,
             });
         } catch (error) {
@@ -115,6 +121,8 @@ export default class PaseoUsage extends Extension {
                 return;
             }
             this._logOutput("Daemon startup timed out, checking usage again");
+        } finally {
+            cancellable.disconnect(cancelId);
         }
         if (!this._isOutdated(request, cancellable)) {
             // The daemon may be ready even if the launcher timed out. Preserve any forced refresh.
@@ -231,6 +239,7 @@ export default class PaseoUsage extends Extension {
         this._addIndicator();
 
         const refreshForPaseoSetting = (settings, key) => {
+            this._activeRequest?.startCancellable?.cancel();
             const autostart = settings.get_boolean("autostart-daemon");
             if (autostart || key === "paseo-executable") {
                 this.refresh({ autostart });

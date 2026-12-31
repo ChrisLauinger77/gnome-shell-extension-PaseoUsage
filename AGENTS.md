@@ -141,6 +141,8 @@ Notes:
   enable (including unlock), on switching the option on and on changes to
   `paseo-executable` or `daemon-start-command`. Use a separate
   `systemd-run --user --scope` for startup, with no direct launch fallback.
+  Link each launcher's cancellable to the extension's cancellable. Cancel
+  the launcher on changes to either command setting or on opting out.
   Queue one usage retry after success or the 600-second startup timeout.
   Ordinary refreshes must not restart a stopped daemon.
 - `disable()` must cancel the cancellable, force-exit running subprocesses,

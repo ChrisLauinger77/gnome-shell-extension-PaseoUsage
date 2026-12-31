@@ -55,6 +55,8 @@ The option is off by default. The default command is
 /usr/local/bin/paseo daemon start --home "~/.paseo/"
 ```
 
+**The command must start the daemon in the background and exit.** A foreground
+daemon will be terminated when the command times out or is cancelled.
 The extension expands `~/` to your home directory even inside quotes. Quote paths
 containing spaces. If Paseo is installed elsewhere, update both **Paseo executable**
 and **Daemon start command**.
@@ -69,8 +71,9 @@ Paseo Usage checks usage when you turn on automatic startup and each time GNOME
 enables the extension. With automatic startup on, applying a change to **Paseo
 executable** or **Daemon start command** also triggers this check. If Paseo
 reports `DAEMON_NOT_RUNNING`, the extension runs the command once and waits up to
-10 minutes for it to finish. It checks usage again after the command succeeds
-or times out, even with automatic refreshes off.
+10 minutes for it to finish. Changing either setting or turning off automatic
+startup cancels a pending start command immediately. The extension checks usage
+again after the command succeeds or times out, even with automatic refreshes off.
 
 **Unlocking the screen can restart a daemon you stopped manually.** GNOME
 disables the extension on lock, which cancels any start command still in

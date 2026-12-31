@@ -261,6 +261,7 @@ async function testDaemonStartup() {
         await T.waitFor(() => T.extension()._state?.entries && !T.extension()._activeRequest) && starts() === home.repeat(3));
 
     await testDaemonSettings(command, home);
+    await testDaemonCancellation(command, home);
     await testDaemonTimeoutAndDisable(command, home);
 }
 
@@ -293,19 +294,14 @@ async function testDaemonSettings(command, home) {
     // The first usage request is still in flight when the executable changes.
     T.writeFake("starts", "");
     T.writeFake("daemon", "DAEMON_NOT_RUNNING");
-    settings().set_string("daemon-start-command", `${command} --delayed`);
+    settings().set_string("daemon-start-command", `${command} --wait`);
     T.check("command edit starts a usage check", Boolean(T.extension()._activeRequest));
     settings().set_string("paseo-executable", missing);
     T.check("outdated check cannot start the daemon", await missingReported() && starts() === "");
 
-    settings().set_string("paseo-executable", executable);
-    T.check("corrected executable starts the daemon", await T.waitFor(() => starts() === home));
-    settings().set_string("paseo-executable", missing);
-    T.check("executable changed during startup wins", await missingReported() && starts() === home);
-    settings().set_string("paseo-executable", executable);
-    T.check("corrected executable reads the now running daemon", await startedOnce());
-
     toggleAutostart(false);
+    settings().set_string("paseo-executable", executable);
+    T.check("correcting the executable while opted out only reads usage", await idle() && starts() === "");
     T.writeFake("starts", "");
     T.writeFake("daemon", "DAEMON_NOT_RUNNING");
     T.writeFake("scope-error", "unavailable");
@@ -318,6 +314,49 @@ async function testDaemonSettings(command, home) {
     T.check("missing executable reported", await missingReported());
     settings().set_string("paseo-executable", executable);
     T.check("fixing executable retries after failed start", await startedOnce());
+}
+
+// --wait sleeps for 15 seconds. Require the old process to exit and all queued
+// work to finish well before it could have returned on its own.
+async function testDaemonCancellation(command, home) {
+    const waitForLauncher = async () => {
+        toggleAutostart(false);
+        T.writeFake("starts", "");
+        T.writeFake("usage", "");
+        T.writeFake("daemon", "DAEMON_NOT_RUNNING");
+        settings().set_string("daemon-start-command", `${command} --wait`);
+        toggleAutostart(true);
+        T.check("hanging launcher started", await T.waitFor(() => starts() === home));
+        return [...T.extension()._subprocesses][0];
+    };
+    const finished = (proc) => T.waitFor(() =>
+        proc.get_identifier() === null && !T.extension()._activeRequest && !T.extension()._state.refreshing, 3000);
+
+    const replaced = await waitForLauncher();
+    T.extension().refresh({ force: true });
+    settings().set_string("daemon-start-command", command);
+    T.check("corrected command promptly replaces hanging launcher", await finished(replaced) &&
+        starts() === home.repeat(2) && !T.extension()._state.error);
+    T.check("command correction preserves queued forced refresh", readFake("usage").includes("usage --json --refresh\n"));
+
+    const cancelled = await waitForLauncher();
+    toggleAutostart(false);
+    T.check("opting out stops hanging launcher without retry", await finished(cancelled) &&
+        starts() === home && readFake("usage") === "usage --json\n");
+    T.writeFake("daemon", "running");
+    T.extension().refresh({ force: true });
+    T.check("manual refresh works after opting out", await idle() && !T.extension()._state.error &&
+        readFake("usage").endsWith("usage --json --refresh\n"));
+
+    const outdated = await waitForLauncher();
+    const missing = `${GLib.getenv("PASEO_FAKE_DIR")}/missing`;
+    settings().set_string("paseo-executable", missing);
+    T.check("executable change promptly cancels hanging launcher", await finished(outdated) &&
+        starts() === home && T.extension()._state.error?.message.includes(missing));
+    toggleAutostart(false);
+    T.writeFake("daemon", "running");
+    settings().set_string("paseo-executable", GLib.getenv("PASEO_FAKE"));
+    T.check("restored executable reads usage", await idle() && !T.extension()._state.error);
 }
 
 async function testDaemonTimeoutAndDisable(command, home) {

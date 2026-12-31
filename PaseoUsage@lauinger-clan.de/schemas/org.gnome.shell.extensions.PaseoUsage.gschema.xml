@@ -14,7 +14,7 @@
     <key name="daemon-start-command" type="s">
       <default>'/usr/local/bin/paseo daemon start --home "~/.paseo/"'</default>
       <summary>Daemon start command</summary>
-      <description>The command runs without a shell. Use ~/ for your home directory.</description>
+      <description>The command must start the daemon in the background and exit. It runs without a shell. Use ~/ for your home directory.</description>
     </key>
     <key name="refresh-interval" type="i">
       <range min="0" max="60"/>

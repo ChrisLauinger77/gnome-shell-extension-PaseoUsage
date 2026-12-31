@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PaseoUsage\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 12:21+0100\n"
+"POT-Creation-Date: 2026-12-31 12:25+0100\n"
 "PO-Revision-Date: 2026-11-21 16:23+0100\n"
 "Last-Translator: Christian Lauinger <christian@lauinger-clan.de>\n"
 "Language-Team: \n"
@@ -16,17 +16,17 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: Poedit 3.10\n"
 
-#: PaseoUsage@lauinger-clan.de/extension.js:110
+#: PaseoUsage@lauinger-clan.de/extension.js:116
 msgid "Could not start the Paseo daemon."
 msgstr "Der Paseo-Daemon konnte nicht gestartet werden."
 
-#: PaseoUsage@lauinger-clan.de/extension.js:111
+#: PaseoUsage@lauinger-clan.de/extension.js:117
 msgid "Check the start command and make sure systemd-run --user is available."
 msgstr ""
 "Überprüfe den Startbefehl und stelle sicher, dass systemd-run --user "
 "verfügbar ist."
 
-#: PaseoUsage@lauinger-clan.de/extension.js:154
+#: PaseoUsage@lauinger-clan.de/extension.js:162
 msgid "Check the paseo executable in the preferences."
 msgstr "Überprüfe die paseo-Programmdatei in den Einstellungen."
 
@@ -316,10 +316,12 @@ msgstr "Startbefehl für den Daemon"
 
 #: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:17
 #: PaseoUsage@lauinger-clan.de/ui/prefs.ui:43
-msgid "The command runs without a shell. Use ~/ for your home directory."
+msgid ""
+"The command must start the daemon in the background and exit. It runs "
+"without a shell. Use ~/ for your home directory."
 msgstr ""
-"Der Befehl wird ohne Shell ausgeführt. Verwende ~/ für dein persönliches "
-"Verzeichnis."
+"Der Befehl muss den Daemon im Hintergrund starten und sich dann beenden. "
+"Er wird ohne Shell ausgeführt. Verwende ~/ für dein persönliches Verzeichnis."
 
 #: PaseoUsage@lauinger-clan.de/schemas/org.gnome.shell.extensions.PaseoUsage.gschema.xml:22
 msgid "Refresh interval"
